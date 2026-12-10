@@ -1,0 +1,154 @@
+{
+ "willow": {
+  "files": [
+   "willow_0.png",
+   "willow_1.png",
+   "willow_2.png",
+   "willow_3.png"
+  ],
+  "w": 640,
+  "h": 700,
+  "anchor": [
+   320,
+   520
+  ]
+ },
+ "deadtree": {
+  "files": [
+   "deadtree_0.png",
+   "deadtree_1.png",
+   "deadtree_2.png",
+   "deadtree_3.png"
+  ],
+  "w": 380,
+  "h": 420,
+  "anchor": [
+   190,
+   360
+  ]
+ },
+ "ruin_a": {
+  "files": [
+   "ruin_a_0.png"
+  ],
+  "w": 460,
+  "h": 400,
+  "anchor": [
+   230,
+   300
+  ]
+ },
+ "ruin_b": {
+  "files": [
+   "ruin_b_0.png"
+  ],
+  "w": 380,
+  "h": 380,
+  "anchor": [
+   190,
+   290
+  ]
+ },
+ "ruin_c": {
+  "files": [
+   "ruin_c_0.png"
+  ],
+  "w": 420,
+  "h": 340,
+  "anchor": [
+   210,
+   250
+  ]
+ },
+ "reeds": {
+  "files": [
+   "reeds_0.png",
+   "reeds_1.png",
+   "reeds_2.png",
+   "reeds_3.png"
+  ],
+  "w": 140,
+  "h": 170,
+  "anchor": [
+   70,
+   130
+  ]
+ },
+ "boulder": {
+  "files": [
+   "boulder_0.png",
+   "boulder_1.png",
+   "boulder_2.png",
+   "boulder_3.png"
+  ],
+  "w": 160,
+  "h": 120,
+  "anchor": [
+   80,
+   85
+  ]
+ },
+ "mushrooms": {
+  "files": [
+   "mushrooms_0.png",
+   "mushrooms_1.png",
+   "mushrooms_2.png"
+  ],
+  "w": 90,
+  "h": 80,
+  "anchor": [
+   45,
+   56
+  ]
+ },
+ "sigil": {
+  "files": [
+   "sigil_0.png",
+   "sigil_1.png"
+  ],
+  "w": 120,
+  "h": 190,
+  "anchor": [
+   60,
+   150
+  ]
+ },
+ "log": {
+  "files": [
+   "log_0.png",
+   "log_1.png"
+  ],
+  "w": 200,
+  "h": 110,
+  "anchor": [
+   100,
+   80
+  ]
+ },
+ "thicket": {
+  "files": [
+   "thicket_0.png",
+   "thicket_1.png",
+   "thicket_2.png"
+  ],
+  "w": 150,
+  "h": 150,
+  "anchor": [
+   75,
+   120
+  ]
+ },
+ "fern": {
+  "files": [
+   "fern_0.png",
+   "fern_1.png",
+   "fern_2.png"
+  ],
+  "w": 120,
+  "h": 90,
+  "anchor": [
+   60,
+   66
+  ]
+ }
+}

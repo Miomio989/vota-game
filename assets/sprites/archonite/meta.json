@@ -1,0 +1,42 @@
+{
+ "frame_w": 272,
+ "frame_h": 256,
+ "anchor": [
+  136,
+  200
+ ],
+ "anims": {
+  "idle": {
+   "frames": 16,
+   "fps": 10,
+   "loop": true
+  },
+  "walk": {
+   "frames": 16,
+   "fps": 15,
+   "loop": true
+  },
+  "run": {
+   "frames": 16,
+   "fps": 20,
+   "loop": true
+  },
+  "attack": {
+   "frames": 16,
+   "fps": 20,
+   "loop": false
+  },
+  "hit": {
+   "frames": 8,
+   "fps": 16,
+   "loop": false
+  },
+  "death": {
+   "frames": 16,
+   "fps": 12,
+   "loop": false
+  }
+ },
+ "walk_speed": 1.1,
+ "run_speed": 3.0
+}

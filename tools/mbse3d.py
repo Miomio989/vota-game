@@ -247,10 +247,11 @@ def lathe(profile, sides=24, color=None, vscale=1.0):
     if np.mean(np.sum(m.N * (m.V - ctr), 1)) < 0: m.flip(); m.smooth_normals()
     return m
 
-def ellipsoid(c, r, nu=28, nv=18, disp=None, color=None):
+def ellipsoid(c, r, nu=28, nv=18, disp=None, color=None, back_seam=False):
     """Sculptable ellipsoid; disp(unit dirs)->radial scale (for heads etc.)."""
     th = np.linspace(0, math.pi, nv); ph = np.linspace(0, 2 * math.pi, nu + 1)
-    d = np.stack([np.sin(th)[:, None] * np.cos(ph)[None], np.sin(th)[:, None] * np.sin(ph)[None], np.cos(th)[:, None] * np.ones_like(ph)[None]], -1)
+    sgn = -1.0 if back_seam else 1.0     # back_seam: UV seam at -X, face centre at u=.5
+    d = np.stack([sgn * np.sin(th)[:, None] * np.cos(ph)[None], np.sin(th)[:, None] * np.sin(ph)[None], np.cos(th)[:, None] * np.ones_like(ph)[None]], -1)
     R = d * disp(d.reshape(-1, 3)).reshape(d.shape[:2])[..., None] if disp is not None else d
     R = R * np.asarray(r) + np.asarray(c)
     m = loft_rings(R); m.UV = np.stack([np.tile(np.linspace(0, 1, nu + 1), nv), np.repeat(np.linspace(0, 1, nv), nu + 1)], 1)
@@ -339,10 +340,10 @@ def pose_mesh(mesh, mats):
 
 # ------------------------------------------------------------------ render
 LIGHT = dict(
-    key=nrm(-0.50 * SCREEN_R + 0.62 * SCREEN_U + 0.62 * CAMV), keyc=np.array([1.12, 0.93, 0.74]),
+    key=nrm(-0.50 * SCREEN_R + 0.62 * SCREEN_U + 0.62 * CAMV), keyc=np.array([1.24, 1.02, 0.80]),
     fill=nrm(0.75 * SCREEN_R - 0.25 * SCREEN_U + 0.45 * CAMV), fillc=np.array([0.34, 0.42, 0.62]),
     rim=nrm(0.60 * SCREEN_R + 0.35 * SCREEN_U - 0.72 * CAMV), rimc=np.array([0.35, 0.75, 0.80]),
-    sky=np.array([0.40, 0.46, 0.60]), gnd=np.array([0.30, 0.24, 0.20]), amb=0.62)
+    sky=np.array([0.40, 0.46, 0.60]), gnd=np.array([0.30, 0.24, 0.20]), amb=0.50)
 
 def _box_blur(a, r):
     if r < 1: return a
@@ -432,7 +433,7 @@ def tonemap(rgb):
     return np.clip(x ** (1 / 1.12), 0, 1)
 
 def render(opaque, trans=None, mats=None, cam=None, rim_color=None, outline=(0.07, 0.04, 0.06), outline_px=1.2,
-           ssao=1.0, exposure=1.0, light=LIGHT, sharpen=0.35, saturation=1.12, contrast=1.06):
+           ssao=1.0, exposure=1.0, light=LIGHT, sharpen=0.35, saturation=1.2, contrast=1.1):
     """Render a merged opaque Mesh (+ optional translucent Mesh) to float RGBA (H,W,4), straight alpha."""
     mats = mats or [Mat()]
     if opaque.N is None: opaque.smooth_normals()
