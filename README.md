@@ -1,6 +1,6 @@
 
-v0.0.0.1:
-- The very basic implementation. It doesn't follow the quality standards of the project yet, so the improvements are required to raise the project to the professional game development standards, as per the design direction and the constraints.
+v0.00.00.1:
+- The very first version. Implement the very first version of the project fully, focusing on high-quality graphics and assets, based on rendered high-poly models with uniform lighting to produce parts of the environment, sprites with animations, etc (same way, as the graphics are implemented in "Diablo II" game).
 ---
 [Important: do NOT change anything below this line in the following document.]
 
