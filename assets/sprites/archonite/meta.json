@@ -1,9 +1,9 @@
 {
- "frame_w": 272,
- "frame_h": 256,
+ "frame_w": 304,
+ "frame_h": 280,
  "anchor": [
-  136,
-  200
+  152,
+  216
  ],
  "anims": {
   "idle": {
@@ -32,6 +32,21 @@
    "loop": false
   },
   "death": {
+   "frames": 16,
+   "fps": 12,
+   "loop": false
+  },
+  "cast": {
+   "frames": 12,
+   "fps": 16,
+   "loop": false
+  },
+  "charge": {
+   "frames": 12,
+   "fps": 24,
+   "loop": false
+  },
+  "kneel": {
    "frames": 16,
    "fps": 12,
    "loop": false
