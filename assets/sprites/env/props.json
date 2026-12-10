@@ -150,5 +150,52 @@
    60,
    66
   ]
+ },
+ "shrine": {
+  "files": [
+   "shrine_0.png"
+  ],
+  "w": 260,
+  "h": 320,
+  "anchor": [
+   130,
+   270
+  ]
+ },
+ "menhir": {
+  "files": [
+   "menhir_0.png",
+   "menhir_1.png"
+  ],
+  "w": 160,
+  "h": 300,
+  "anchor": [
+   80,
+   250
+  ]
+ },
+ "statue": {
+  "files": [
+   "statue_0.png",
+   "statue_1.png"
+  ],
+  "w": 160,
+  "h": 260,
+  "anchor": [
+   80,
+   210
+  ]
+ },
+ "grave": {
+  "files": [
+   "grave_0.png",
+   "grave_1.png"
+  ],
+  "w": 180,
+  "h": 120,
+  "anchor": [
+   90,
+   90
+  ]
  }
 }

@@ -5,8 +5,15 @@ import numpy as np
 from PIL import Image
 from mbse3d import tfbm, tnoise, CAMV, nrm
 
-N = 56; RES = 4; TW, TH = 96, 48; X0 = N * TW // 2; CH = 512
+N = 64; RES = 4; TW, TH = 96, 48; X0 = N * TW // 2; CH = 512
 SEED = 2024
+# composed spaces (session 03): grove intimacy -> menhir avenue vista -> plaza reveal; graveyard hollow off the path
+PLAZA = dict(cx=49, cy=15, r=8.0)          # the Sunken Choir: ritual stone ring + abyss pit
+GRAVE = dict(cx=12, cy=42, r=6.0)          # Widow's Hollow: graves + violet flowers + wraiths
+AREAS = [dict(name='The Drowned Grove', x=26, y=48, r=13),
+         dict(name="Widow's Hollow", x=GRAVE['cx'], y=GRAVE['cy'], r=8),
+         dict(name='Menhir Avenue', x=37, y=30, r=9),
+         dict(name='The Sunken Choir', x=PLAZA['cx'], y=PLAZA['cy'], r=10)]
 def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 # ------------------------------------------------------------------ noise fields (world grid, 4 samples / m)
@@ -28,7 +35,8 @@ def pond_depth(x, y, P=None):
     return best
 
 RUINS = [dict(t='ruin_a', x=39, y=17, w=5.0, d=4.0), dict(t='ruin_b', x=14, y=21, w=3.6, d=3.6), dict(t='ruin_c', x=41, y=41, w=4.6, d=2.6)]
-START = (26.0, 46.0)
+START = (26.0, 50.0)
+SHRINES = [(27.5, 47.0), (43.0, 21.0)]      # grove shrine (save/heal) + plaza approach shrine
 
 def layout():
     rng = np.random.RandomState(SEED); objs = []; blocked = np.zeros((G, G), bool)
@@ -82,7 +90,36 @@ def layout():
                 if not free(x, y, .8, .5): continue
                 add_circle(x, y, .85); objs.append(dict(type='gnarl_base', variant=0, x=round(x, 2), y=round(y, 2), r=0))
             enemies.append(dict(type=t, x=round(x, 2), y=round(y, 2))); k += 1
-    spawn('gnarlroot', 7, 13); spawn('mosquito', 14, 10)
+    spawn('gnarlroot', 8, 13); spawn('mosquito', 16, 10)
+    # --- session 03 content -------------------------------------------------
+    for (sx, sy) in SHRINES:                                  # marble shrines (save / heal)
+        objs.append(dict(type='shrine', variant=0, x=sx, y=sy, r=.7)); add_circle(sx, sy, .6)
+    # menhir avenue: paired rune stones guiding grove -> plaza
+    av = np.linspace(0, 1, 7)
+    for t in av:
+        ax = 30 + (46 - 30) * t; ay = 38 + (20 - 38) * t
+        dx, dy = (46 - 30), (20 - 38); L = math.hypot(dx, dy); px, py = -dy / L, dx / L
+        for sgn in (-1, 1):
+            mx, my = ax + px * 2.4 * sgn, ay + py * 2.4 * sgn
+            if free(mx, my, .5, .3): objs.append(dict(type='menhir', variant=int(rng.randint(2)), x=round(mx, 2), y=round(my, 2), r=.5)); add_circle(mx, my, .45)
+    # the Sunken Choir: statue ring around the abyss pit
+    for k in range(8):
+        a = k * math.pi / 4 + .2; sx = PLAZA['cx'] + 6.4 * math.cos(a); sy = PLAZA['cy'] + 6.4 * math.sin(a)
+        objs.append(dict(type='statue', variant=k % 2, x=round(sx, 2), y=round(sy, 2), r=.55)); add_circle(sx, sy, .5)
+    blocked |= ((gx - PLAZA['cx']) ** 2 + (gy - PLAZA['cy']) ** 2) < 2.3 ** 2     # the pit itself
+    # Widow's Hollow: graves + wraiths
+    for k in range(11):
+        a = rng.uniform(0, 6.28); r = rng.uniform(1, GRAVE['r'] - 1)
+        gxx, gyy = GRAVE['cx'] + math.cos(a) * r, GRAVE['cy'] + math.sin(a) * r
+        if free(gxx, gyy, .6, .4): objs.append(dict(type='grave', variant=int(rng.randint(2)), x=round(gxx, 2), y=round(gyy, 2), r=0))
+    def spawn_at(t, x, y):
+        enemies.append(dict(type=t, x=round(x, 2), y=round(y, 2)))
+    for k in range(5):                                        # wraiths haunting the hollow
+        a = rng.uniform(0, 6.28); r = rng.uniform(1.5, GRAVE['r'] - 1)
+        spawn_at('wraith', GRAVE['cx'] + math.cos(a) * r, GRAVE['cy'] + math.sin(a) * r)
+    for k in range(3):                                        # choristers guarding the plaza
+        a = k * 2.09 + .5; spawn_at('wraith', PLAZA['cx'] + 4.4 * math.cos(a), PLAZA['cy'] + 4.4 * math.sin(a))
+    enemies.append(dict(type='herald', x=PLAZA['cx'], y=PLAZA['cy']))            # the boss over the pit
     objs.sort(key=lambda o: (o['x'] + o['y']))
     return objs, enemies, blocked
 
@@ -93,20 +130,31 @@ def tex_s(t, u, v):
     return t[y0 % h, x0 % w] * (1 - fx) * (1 - fy) + t[y0 % h, (x0 + 1) % w] * fx * (1 - fy) + t[(y0 + 1) % h, x0 % w] * (1 - fx) * fy + t[(y0 + 1) % h, (x0 + 1) % w] * fx * fy
 
 def ground_chunks(objs, out):
-    mud, moss = load('ground_mud'), load('ground_moss')
+    mud, moss = load('ground_mud'), load('ground_moss'); plaza_t = load('plaza_stone')
     os.makedirs(out, exist_ok=True)
     shade = np.ones((G, G)); gx, gy = np.meshgrid((np.arange(G) + .5) / RES, (np.arange(G) + .5) / RES)
-    glow = np.zeros((G, G))
+    glow = np.zeros((G, G)); goldglow = np.zeros((G, G))
     for o in objs:
         if o['type'] in ('willow',): shade -= .55 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 2.1 ** 2))
         elif o['type'] == 'deadtree': shade -= .28 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 1.3 ** 2))
         elif o['type'].startswith('ruin'): shade -= .2 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 2.2 ** 2)); glow += np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 3.4 ** 2))
         elif o['type'] == 'sigil': glow += .9 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 2.2 ** 2))
+        elif o['type'] == 'menhir': goldglow += .8 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 1.5 ** 2))
+        elif o['type'] == 'shrine': goldglow += .7 * np.exp(-((gx - o['x']) ** 2 + (gy - o['y']) ** 2) / (2 * 1.8 ** 2))
     shade = np.clip(shade, .22, 1)
-    # path: winding trail from the start to the middle of the grove and on to the ruins
-    pts = np.array([START, (24, 40), (27, 33), (31, 27), (35, 22), (38, 20)], float); pw = np.zeros((G, G))
-    tt = np.linspace(0, 1, 200); sp = np.stack([np.interp(tt * (len(pts) - 1), np.arange(len(pts)), pts[:, k]) for k in range(2)], 1)
-    for (px, py) in sp[::2]: pw = np.maximum(pw, np.exp(-((gx - px) ** 2 + (gy - py) ** 2) / (2 * .9 ** 2)))
+    # path network: grove -> avenue -> plaza, and a spur to the graveyard hollow
+    paths = [[START, (26, 44), (28, 38), (32, 33), (37, 28), (42, 23), (46, 19)],
+             [(28, 44), (22, 44), (16, 43), (12, 42)]]
+    pw = np.zeros((G, G))
+    for pts in paths:
+        pts = np.array(pts, float); tt = np.linspace(0, 1, 200)
+        sp = np.stack([np.interp(tt * (len(pts) - 1), np.arange(len(pts)), pts[:, k]) for k in range(2)], 1)
+        for (px, py) in sp[::2]: pw = np.maximum(pw, np.exp(-((gx - px) ** 2 + (gy - py) ** 2) / (2 * .9 ** 2)))
+    # plaza stone disc + abyss pit + graveyard soil (world-space masks)
+    prad = np.sqrt((gx - PLAZA['cx']) ** 2 + (gy - PLAZA['cy']) ** 2)
+    plaza_m = sstep(PLAZA['r'], PLAZA['r'] - 1.6, prad); pit_m = sstep(2.6, 1.6, prad)
+    grave_m = sstep(GRAVE['r'], GRAVE['r'] - 2.0, np.sqrt((gx - GRAVE['cx']) ** 2 + (gy - GRAVE['cy']) ** 2))
+    goldglow += plaza_m * np.clip(1 - np.abs(prad - 3.2) / 1.4, 0, 1) * .9      # golden crack ring around the pit
     W_, H_ = N * TW, N * TH; nx, ny = (W_ + CH - 1) // CH, (H_ + CH - 1) // CH; made = []; t0 = time.time()
     for cy in range(ny):
         for cx in range(nx):
@@ -125,10 +173,17 @@ def ground_chunks(objs, out):
             col = col * (1 + .5 * path[..., None] * np.array([.35, .25, .1])) * np.array([1.0, .97, .92])
             gray = col.mean(2, keepdims=True); col = gray + (col - gray) * .74                       # muted, moody palette
             col = col * np.array([.86, .93, 1.0]) * 1.05
+            pl = bil(plaza_m, xc, yc); pt = bil(pit_m, xc, yc); gv = bil(grave_m, xc, yc)
+            if plaza_t is not None:
+                pst = tex_s(plaza_t, xc / 4.0, yc / 4.0)
+                col = col * (1 - pl[..., None]) + pst * pl[..., None] * np.array([1.0, .96, .9])
+            col = col * (1 - gv[..., None] * .6) + gv[..., None] * .6 * np.array([.16, .13, .15])
+            col = col * (1 - pt[..., None]) + pt[..., None] * np.array([.02, .015, .03])
             col = col * (1 - .5 * wet[..., None]) * (1 - .0) + wet[..., None] * np.array([.0, .02, .03])
             bed = sstep(-.05, .5, d); col = col * (1 - bed[..., None]) + np.array([.03, .06, .06]) * bed[..., None]
             sh = bil(shade, xc, yc); col = col * (.4 + .6 * sh[..., None]) * (.9 + .2 * n2[..., None])
             gl = bil(np.clip(glow, 0, 1.5), xc, yc); col = col + gl[..., None] * np.array([.20, .015, .045]) * (.6 + .6 * n1[..., None])
+            gg = bil(np.clip(goldglow, 0, 1.5), xc, yc); col = col + gg[..., None] * np.array([.22, .15, .05]) * (.6 + .6 * n1[..., None])
             edge = np.clip(np.minimum(np.minimum(x, y), np.minimum(N - x, N - y)) / 7 + .05, 0, 1)
             col = col * (.32 + .68 * edge[..., None] ** .8)
             col = np.where(inside[..., None], col, np.array([.03, .035, .045])); col = np.clip(col, 0, 1)
@@ -177,7 +232,7 @@ if __name__ == '__main__':
     ASSETS = sys.argv[1]; out = os.path.join(ASSETS, 'world'); os.makedirs(out, exist_ok=True)
     objs, enemies, blocked = layout()
     Image.fromarray((~blocked * 255).astype(np.uint8)).save(os.path.join(out, 'walkable.png'))
-    meta = dict(size=N, res=RES, tile=[TW, TH], x0=X0, start=START, objects=objs, enemies=enemies, ponds=PONDS)
+    meta = dict(size=N, res=RES, tile=[TW, TH], x0=X0, start=START, objects=objs, enemies=enemies, ponds=PONDS, areas=AREAS, shrines=SHRINES, plaza=PLAZA)
     meta['ground'] = ground_chunks(objs, out); meta['water'] = water(out)
     json.dump(meta, open(os.path.join(out, 'map.json'), 'w'))
     print('map built:', len(objs), 'objects', len(enemies), 'enemies')

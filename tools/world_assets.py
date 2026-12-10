@@ -12,7 +12,7 @@ def load_tex(n, gain=1.0):
     return np.asarray(Image.open(p).convert('RGB'), np.float64) / 255 * gain if os.path.exists(p) else None
 
 # materials ---------------------------------------------------------------
-E_BARK, E_STONE, E_LEAF, E_GLOW, E_CHIT, E_WING, E_STRAW, E_SHROOM, E_EYE, E_TIMBER, E_BLUR, E_ABD = range(12)
+E_BARK, E_STONE, E_LEAF, E_GLOW, E_CHIT, E_WING, E_STRAW, E_SHROOM, E_EYE, E_TIMBER, E_BLUR, E_ABD, E_MARBLE, E_PLAZA, E_RUNE, E_BONE, E_ROBE, E_PORC, E_SOUL = range(19)
 def env_mats():
     bark = load_tex('bark', 1.25); stone = load_tex('stone_timber', 1.15)
     if bark is None: bark = ramp(tfbm(256, 256, (3, 8), 5, 3), [(0, (.2, .15, .1)), (1, (.55, .45, .35))])
@@ -23,7 +23,8 @@ def env_mats():
     for k in range(7): vein = np.maximum(vein, np.clip(1 - np.abs(ys - (.1 + .13 * k + .1 * xs * (k - 3) / 3)) * 90, 0, 1))
     for k in range(10): vein = np.maximum(vein, np.clip(1 - np.abs(xs - (k + .5) / 10) * 70, 0, 1) * .6)
     wing_a = np.clip(.30 + .55 * vein, 0, 1)
-    m = [None] * 12
+    marble = load_tex('marble_shrine', 1.1); plaza = load_tex('plaza_stone', 1.1)
+    m = [None] * 19
     m[E_BARK] = Mat(tex=bark, tscale=(1, 1), bump=bh, bumpk=1.1, spec=.08, shin=12, rim=.9)
     m[E_STONE] = Mat(tex=stone, tscale=(.8, .8), bump=sh, bumpk=.9, spec=.08, shin=10, rim=.7)
     m[E_TIMBER] = Mat(tex=bark * np.array([1.05, 1.0, .95]), tscale=(1, 1), bump=bh, bumpk=.7, spec=.05, shin=10, rim=.7)
@@ -32,10 +33,17 @@ def env_mats():
     m[E_CHIT] = Mat(spec=.7, shin=48, rim=1.3, bump=n, bumpk=.35, tscale=(5, 5))
     m[E_WING] = Mat(atex=wing_a[..., None], tscale=(1, 1), spec=.9, shin=60, trans=.7, rim=1.2, sat=1.2, alpha=1.0)
     m[E_STRAW] = Mat(spec=.1, shin=10, trans=.2, rim=.7)
-    m[E_SHROOM] = Mat(spec=.5, shin=36, trans=.55, emis=[.05, .16, .22], rim=1.2, sat=1.2)
+    m[E_SHROOM] = Mat(spec=.5, shin=36, trans=.55, emis=[.03, .09, .12], rim=1.1, sat=1.0)
     m[E_EYE] = Mat(spec=1.0, shin=90, emis=[.5, .03, .05], rim=1.0)
     m[E_BLUR] = Mat(alpha=.14, spec=.2, shin=20, trans=.6, rim=1.0)
     m[E_ABD] = Mat(spec=.55, shin=40, rim=1.3, emis=[.05, .0, .01], bump=n, bumpk=.3, tscale=(6, 6))
+    m[E_MARBLE] = Mat(tex=marble, tscale=(.9, .9), bump=(marble.mean(2) if marble is not None else n), bumpk=.5, spec=.30, shin=30, rim=.8)
+    m[E_PLAZA] = Mat(tex=plaza, tscale=(.7, .7), bump=(plaza.mean(2) if plaza is not None else n), bumpk=.8, spec=.08, shin=12, rim=.7)
+    m[E_RUNE] = Mat(emis=[1.0, .70, .24], spec=.6, shin=40, rim=.6)
+    m[E_BONE] = Mat(spec=.30, shin=24, trans=.10, rim=1.0, bump=n, bumpk=.2, tscale=(4, 4))
+    m[E_ROBE] = Mat(spec=.14, shin=12, trans=.16, rim=.9, bump=n, bumpk=.3, tscale=(5, 5))
+    m[E_PORC] = Mat(spec=.85, shin=72, trans=.12, rim=1.25, sat=.95)
+    m[E_SOUL] = Mat(emis=[.35, .95, .55], spec=.7, shin=60, rim=.8)
     return m
 
 # geometry helpers -------------------------------------------------------------
@@ -125,7 +133,7 @@ def mosquito(P):
             else: d = np.array([math.cos(yaw) * .25, sg * math.sin(yaw) * .2, -1.0])
             if tuck > 0: d = nrm(d + np.array([-.2, sg * -.3, .9]) * tuck)
             pts.append(pts[-1] + nrm(d) * L[j])
-        lg = tube(catmull(pts, 12), np.linspace(.016, .005, 12), sides=6, caps=3, hint=(0, 0, 1), color=(.12, .09, .08)); lg.setmat(E_CHIT); ms.append(lg)
+        lg = tube(catmull(pts, 12), np.linspace(.026, .008, 12), sides=7, caps=3, hint=(0, 0, 1), color=(.13, .10, .09)); lg.setmat(E_CHIT); ms.append(lg)
     # wings (translucent) with motion-blur sweep
     th = P.get('flap', 0.0); wopen = P.get('wing_open', 1.0)
     for sg in (1, -1):
@@ -292,19 +300,19 @@ def willow(seed, H=6.0):
     for L_ in limbs:
         for t in np.linspace(.25, 1.0, 9):
             p = L_[min(int(t * (len(L_) - 1)), len(L_) - 1)]
-            for f in range(6):
+            for f in range(9):
                 dx = rng.randn(2) * .25; flen = rng.uniform(1.6, 3.6) * np.clip((6.4 - p[2] * .55) / 4.5, .5, 1.1)
                 n = 14; u = np.linspace(0, 1, n); sw = rng.randn(2) * .15
                 P = np.stack([p[0] + dx[0] + sw[0] * u + .25 * u * np.sign(p[0] - C[-1][0]) * (1 - u), p[1] + dx[1] + sw[1] * u + .25 * u * np.sign(p[1] - C[-1][1]) * (1 - u), p[2] - flen * u ** .92], 1)
                 P[:, 2] = np.maximum(P[:, 2], .12)
                 fr.append(tube(P, .0075 * (1 - .6 * u) + .0025, sides=4, caps=1, color=(.2, .17, .1), ao=.9))
-                nl = 20; kk = np.linspace(.05, 1, nl); idx = np.minimum((kk * (n - 1)).astype(int), n - 1)
+                nl = 26; kk = np.linspace(.05, 1, nl); idx = np.minimum((kk * (n - 1)).astype(int), n - 1)
                 for s_ in (1, -1):
                     lpos.append(P[idx]); ldir.append(np.c_[s_ * rng.uniform(.3, .8, nl) * np.cos(kk * 9 + f), s_ * rng.uniform(.3, .8, nl) * np.sin(kk * 9 + f), -np.ones(nl) * rng.uniform(.5, 1.1, nl)])
                     base = np.array([.27, .40, .20]) * rng.uniform(.8, 1.2) + np.array([.10, .08, 0]) * rng.rand()
                     c = np.tile(base, (nl, 1)) * (.75 + .5 * kk[:, None])
                     if rng.rand() < .04: c = np.tile(np.array([.55, .22, .38]), (nl, 1)) * (.8 + .4 * kk[:, None])     # demonic tint: rare violet-red fronds
-                    lcol.append(np.clip(c, 0, 1)); lsz.append(np.full(nl, rng.uniform(.14, .22)))
+                    lcol.append(np.clip(c, 0, 1)); lsz.append(np.full(nl, rng.uniform(.16, .26)))
     for f_ in fr: f_.setmat(E_BARK)
     ms += fr
     lv = leaves(np.concatenate(lpos), np.concatenate(ldir), np.concatenate(lsz), np.concatenate(lcol), droop=.3, aspect=.3, seed=seed, ao=.8); lv.setmat(E_LEAF); ms.append(lv)
@@ -396,7 +404,7 @@ def mushrooms(seed, n=6):
         a = rng.rand() * 6.28; r = .3 * math.sqrt(rng.rand()); c = np.array([r * math.cos(a), r * math.sin(a), 0]); h = rng.uniform(.12, .38); cr = h * rng.uniform(.45, .8)
         stalk = tube(np.stack([c[0] + .02 * np.sin(np.linspace(0, 3, 6)), c[1] + 0 * np.linspace(0, 1, 6), h * np.linspace(0, 1, 6)], 1), .014 + .006 * h, sides=8, caps=2, color=(.8, .82, .78)); stalk.setmat(E_SHROOM); ms.append(stalk)
         cap = lathe([(0, h + cr * .45), (cr * .55, h + cr * .38), (cr, h + cr * .06), (cr * 1.02, h), (cr * .7, h - .012)], sides=18)
-        cap.C[:] = np.array([.25, .75, .85] if rng.rand() < .6 else [.7, .3, .85]) * rng.uniform(.8, 1.1); cap.setmat(E_SHROOM); cap.V = cap.V + c; ms.append(cap)
+        cap.C[:] = np.array([.22, .52, .58] if rng.rand() < .6 else [.48, .28, .55]) * rng.uniform(.8, 1.1); cap.setmat(E_SHROOM); cap.V = cap.V + c; ms.append(cap)
     return merge(ms)
 
 def sigil_stone(seed):
@@ -435,6 +443,138 @@ def fern(seed):
             for sg in (1, -1):
                 pos.append(p); dirs.append(nrm(np.array([-math.sin(a) * sg * .9 + math.cos(a) * .2, math.cos(a) * sg * .9 + math.sin(a) * .2, -.1]))); sz.append(.26 * (1 - t * .5))
     lv = leaves(np.array(pos), np.array(dirs), np.array(sz), np.tile([.25, .42, .17], (len(pos), 1)) * rng.uniform(.8, 1.2, (len(pos), 1)), droop=.1, aspect=.28, seed=seed); lv.setmat(E_LEAF); ms.append(lv); return merge(ms)
+
+# ================================================================ NEW PROPS (session 03)
+def shrine(seed):
+    """Marble eye-arch shrine with verdigris bronze, red votive ribbons and a flame brazier (key art 2)."""
+    rng = np.random.RandomState(seed); ms = []
+    base = box((0, 0, .12), (1.7, 1.0, .24), color=(.8, .8, .76), mat=E_MARBLE); ms.append(base)
+    base2 = box((0, 0, .30), (1.45, .82, .14), color=(.85, .85, .8), mat=E_MARBLE); ms.append(base2)
+    for sx in (-.55, .55):                                   # fluted columns
+        prof = [(.16, .37), (.13, .42), (.115, 1.5), (.13, 1.56), (.16, 1.62)]
+        col = lathe(prof, sides=18, color=(.88, .88, .84)); col.V += [sx, 0, 0]; col.setmat(E_MARBLE)
+        displace(col, lambda V: .008 * np.sin(np.arctan2(V[:, 1], V[:, 0] - 0) * 12)); ms.append(col)
+        cap = box((sx, 0, 1.68), (.34, .34, .12), color=(.8, .82, .78), mat=E_MARBLE); ms.append(cap)
+    arch = tube(catmull(np.array([[-.55, 0, 1.74], [-.4, 0, 2.02], [0, 0, 2.14], [.4, 0, 2.02], [.55, 0, 1.74]]), 26), .12, .12, sides=12, caps=2, hint=(0, 1, 0), color=(.86, .86, .82)); arch.setmat(E_MARBLE); ms.append(arch)
+    key = box((0, 0, 2.2), (.16, .16, .14), rot=.78, color=(.7, .74, .7), mat=E_MARBLE); ms.append(key)
+    eye = ellipsoid((0, -.02, 1.92), (.30, .10, .17), 24, 16, color=(.16, .17, .18)); eye.setmat(E_STONE); ms.append(eye)   # carved eye socket
+    iris = ellipsoid((0, -.10, 1.92), (.10, .05, .10), 16, 12, color=(.1, .1, .12)); iris.setmat(E_EYE); iris.C[:] = (.2, .16, .1); ms.append(iris)
+    lid = tube(catmull(np.array([[-.30, -.06, 1.92], [0, -.10, 2.06], [.30, -.06, 1.92]]), 16), .03, .03, sides=8, caps=2, hint=(0, 1, 0), color=(.5, .55, .5)); lid.setmat(E_MARBLE); ms.append(lid)
+    for k in range(5):                                       # torn red votive ribbons
+        x0 = -.22 + k * .11; ln = rng.uniform(.5, .95)
+        rb = ribbon(np.array([[x0, -.12, 1.86], [x0 + rng.randn() * .04, -.14, 1.86 - ln * .5], [x0 + rng.randn() * .07, -.13, 1.86 - ln]]), .06, side=(1, 0, 0), color=(.55, .1, .12), mat=E_ROBE); ms.append(rb)
+    bowl = lathe([(.0, .42), (.20, .44), (.26, .52), (.24, .58), (.18, .60)], sides=18, color=(.45, .5, .42)); bowl.setmat(E_MARBLE); bowl.C[:] = (.4, .46, .4); ms.append(bowl)
+    flame = ellipsoid((0, 0, .72), (.14, .14, .22), 14, 12, color=(1, .6, .2)); flame.setmat(E_GLOW); flame.C[:] = (1, .55, .18); ms.append(flame)
+    fl2 = ellipsoid((0, 0, .82), (.07, .07, .16), 12, 10, color=(1, .85, .4)); fl2.setmat(E_RUNE); ms.append(fl2)
+    m = merge(ms); moss_tint(m, rng, .5, .5); return m
+
+def menhir(seed):
+    """Tall basalt standing stone with glowing gold rune glyphs (key art 8)."""
+    rng = np.random.RandomState(seed); ms = []
+    H = 2.5 + .3 * (seed % 3); zz = np.linspace(0, H, 22); r = .40 - .12 * np.clip(zz / H, 0, 1) ** 1.3
+    P = np.c_[.06 * np.sin(zz * 1.6 + seed), .04 * np.cos(zz * 1.2 + seed), zz]
+    st = tube(P, r, r * .62, sides=12, caps=3, hint=(1, 0, 0), power=.6, uscale=2, vscale=2); st.C[:] = (.5, .5, .52); st.setmat(E_PLAZA)
+    displace(st, lambda V: .04 * (fbm3(V * 3.4, 1, 3, seed) - .5) * 2); moss_tint(st, rng, .8, .7); ms.append(st)
+    for k in range(6):                                       # gold rune strokes hugging the front face
+        z = .5 + k * (H - .9) / 6; gx = float(np.interp(z, zz, r)) + .015
+        gp = np.array([[gx, -.14, z], [gx, -.05, z + .12], [gx, .03, z - .05], [gx, .10, z + .10], [gx, .15, z + .02]])
+        g = tube(catmull(gp, 12), .014, .009, sides=5, caps=2, hint=(1, 0, 0), color=(1, .75, .3)); g.setmat(E_RUNE); ms.append(g)
+        if k % 2 == 0:
+            ring = tube(np.array([[gx, -.09 + .18 * math.cos(a), z + .1 + .09 * math.sin(a)] for a in np.linspace(0, 6.283, 20)]), .008, .008, sides=5, caps=0, hint=(1, 0, 0), color=(1, .75, .3)); ring.setmat(E_RUNE); ms.append(ring)
+    return merge(ms)
+
+def statue(seed):
+    """Hooded robed votive statue in weathered stone (key art 8, plaza ring)."""
+    rng = np.random.RandomState(seed); ms = []
+    ped = box((0, 0, .15), (.7, .7, .3), color=(.6, .6, .6), mat=E_PLAZA); ms.append(ped)
+    zz = np.linspace(.3, 1.7, 18); r = .30 - .10 * np.clip((zz - .3) / 1.4, 0, 1) ** 1.2
+    robe = tube(np.c_[.02 * np.sin(zz * 2), 0 * zz, zz], r, r * .8, sides=16, caps=3, hint=(1, 0, 0), power=.8, color=(.62, .62, .6)); robe.setmat(E_PLAZA)
+    displace(robe, lambda V: .02 * (fbm3(V * 5, 1, 3, seed) - .5)); ms.append(robe)
+    hood = ellipsoid((.02, 0, 1.78), (.20, .18, .22), 20, 16, color=(.58, .58, .58)); hood.setmat(E_PLAZA)
+    dd = hood.V - np.array([.02, 0, 1.78]); fc = nrm(dd)[hood.F].mean(1); hood.F = hood.F[fc[:, 0] < .55]; hood.smooth_normals(); ms.append(hood)
+    face = ellipsoid((.10, 0, 1.74), (.10, .10, .12), 14, 10, color=(.2, .2, .22)); face.setmat(E_STONE); ms.append(face)   # shadowed void
+    for sx in (-.16, .16):                                   # folded arms
+        arm = tube(catmull(np.array([[sx, .1, 1.3], [sx * .5, .2, 1.05], [0, .22, .95]]), 12), .07, .05, sides=8, caps=2, color=(.6, .6, .6)); arm.setmat(E_PLAZA); ms.append(arm)
+    m = merge(ms); moss_tint(m, rng, 1.0, .6); return m
+
+def grave(seed):
+    """Tilted grave slab with a marker and a cluster of violet grave-flowers."""
+    rng = np.random.RandomState(seed); ms = []
+    slab = box((0, 0, .08), (1.1, .55, .16), rot=rng.uniform(-.2, .2), color=(.55, .55, .55), mat=E_PLAZA); ms.append(slab)
+    mk = box((-.45, 0, .35), (.12, .4, .55), rot=rng.uniform(-.15, .15), color=(.6, .6, .6), mat=E_PLAZA); ms.append(mk)
+    pos = []; dirs = []; sz = []; cols = []
+    for k in range(16):
+        a = rng.rand() * 6.28; r = .5 * math.sqrt(rng.rand()); p = np.array([r * math.cos(a) + .3, r * math.sin(a), .05])
+        pos.append(p); dirs.append(nrm(np.array([rng.randn() * .3, rng.randn() * .3, 1]))); sz.append(rng.uniform(.12, .2))
+        cols.append(np.array([.5, .25, .6]) * rng.uniform(.7, 1.2))
+    lv = leaves(np.array(pos), np.array(dirs), np.array(sz), np.clip(np.array(cols), 0, 1), droop=.2, aspect=.5, seed=seed); lv.setmat(E_LEAF); ms.append(lv)
+    m = merge(ms); moss_tint(m, rng, .4, .5); return m
+
+# ================================================================ CHOIR WRAITH (caster enemy)
+def wraith(P):
+    """Floating bone-masked chorister in a tattered robe; golden sonic-ring caster (key art 9)."""
+    rng = np.random.RandomState(11); ms = []
+    bob = P.get('bob', 1.5); lean = P.get('lean', 0); lift_ = P.get('lift', 0); hood = P.get('hood', 0)
+    zz = np.linspace(0, 1.5, 20); r = .34 * (1 - .55 * np.clip(zz / 1.5, 0, 1) ** 1.4) + .05
+    body = tube(np.c_[.03 * np.sin(zz * 2), 0 * zz, zz], r, r * .85, sides=18, caps=3, hint=(1, 0, 0), power=.85, color=(.16, .15, .18)); body.setmat(E_ROBE)
+    displace(body, lambda V: .03 * (fbm3(V * 4, 1, 3, 4) - .5))
+    hem = body.V[:, 2] < .25; body.C = np.where(hem[:, None], np.array([.12, .11, .14]), body.C); ms.append(body)
+    shoulders = ellipsoid((0, 0, 1.42), (.30, .26, .16), 18, 12, color=(.18, .17, .2)); shoulders.setmat(E_ROBE); ms.append(shoulders)
+    hd = ellipsoid((.06, 0, 1.62 + hood * .02), (.16, .15, .19), 20, 16, color=(.2, .19, .22)); hd.setmat(E_ROBE)
+    dd = hd.V - np.array([.06, 0, 1.62]); fc = nrm(dd)[hd.F].mean(1); hd.F = hd.F[fc[:, 0] < .6]; hd.smooth_normals(); ms.append(hd)
+    mask = ellipsoid((.16, 0, 1.60), (.11, .10, .13), 16, 12, color=(.85, .82, .72)); mask.setmat(E_BONE); ms.append(mask)
+    beak = tube(catmull(np.array([[.24, 0, 1.58], [.34, 0, 1.52], [.40, 0, 1.44]]), 10), .045 * (1 - np.linspace(0, .8, 10)), sides=8, caps=2, hint=(0, 0, 1), color=(.8, .78, .68)); beak.setmat(E_BONE); ms.append(beak)
+    for sx in (-.05, .05):
+        eye = ellipsoid((.22, sx, 1.64), (.028, .022, .03), 10, 8, color=(.4, .9, .5)); eye.setmat(E_SOUL); ms.append(eye)
+    for sx in (-1, 1):                                       # sleeve arms; right raises to cast
+        lift = lift_ if sx > 0 else lift_ * .3
+        pts = np.array([[sx * .24, .05, 1.35], [sx * .34, .12, 1.15 + lift * .3], [sx * .30, .2, .95 + lift * .55]])
+        arm = tube(catmull(pts, 12), .09, .05, sides=10, caps=2, color=(.17, .16, .19)); arm.setmat(E_ROBE); ms.append(arm)
+        hand = ellipsoid(pts[-1] + [0, .04, -.02], (.05, .05, .06), 10, 8, color=(.8, .78, .68)); hand.setmat(E_BONE); ms.append(hand)
+    m = merge(ms)
+    M = Tm(0, 0, bob) @ Ry(lean) @ Rx(P.get('roll', 0)); m.xform(M); return m
+
+def wraith_anim(name, i, n):
+    t = i / n; P = {}
+    if name == 'idle': P.update(bob=1.5 + .08 * math.sin(2 * math.pi * t), lean=.06 * math.sin(2 * math.pi * t + 1), lift=.05 + .05 * math.sin(2 * math.pi * t))
+    elif name == 'attack':
+        a = np.interp(i, [0, 3, 5, 8, n - 1], [0, .3, 1, .6, 0]); P.update(bob=1.5 + .1 * a, lean=-.15 * a, lift=a, hood=.2 * a)
+    elif name == 'hit': k = [0, .8, .4, 0][min(i, 3)]; P.update(bob=1.5 + .05 * k, lean=-.3 * k, roll=.3 * k, lift=.2 * k)
+    elif name == 'death':
+        u = i / (n - 1); P.update(bob=1.5 * (1 - u ** 1.5) + .2 * u, lean=.8 * u, roll=1.2 * u ** 1.3, lift=.3 * (1 - u), hood=-.3 * u)
+    return P
+
+# ================================================================ HERALD OF THE ABYSS (boss)
+def herald(P):
+    """Porcelain multi-arm idol with a gear core, floating over the pit (key art 1)."""
+    ms = []; spin = P.get('spin', 0); flare = P.get('flare', 0); tilt = P.get('tilt', 0)
+    lower = lathe([(0, 0), (.22, .1), (.30, .5), (.24, 1.0), (.16, 1.4)], sides=20, color=(.12, .12, .15)); lower.setmat(E_ROBE); ms.append(lower)
+    core = lathe([(.0, 1.4), (.30, 1.45), (.34, 1.6), (.30, 1.78), (.0, 1.82)], sides=24, color=(.9, .88, .84)); core.setmat(E_PORC); ms.append(core)
+    for k in range(12):                                      # gear teeth around the core
+        a = k * math.pi / 6 + spin * .3
+        tooth = box((.34 * math.cos(a), .34 * math.sin(a), 1.61), (.1, .08, .14), rot=a, color=(.85, .8, .6), mat=E_PORC); ms.append(tooth)
+    heart = ellipsoid((0, 0, 1.61), (.16 + .04 * flare, .16 + .04 * flare, .16 + .04 * flare), 18, 14, color=(1, .8, .35)); heart.setmat(E_RUNE); ms.append(heart)
+    head = ellipsoid((0, 0, 2.02), (.16, .15, .20), 20, 16, color=(.92, .9, .86)); head.setmat(E_PORC); ms.append(head)   # faceless porcelain
+    for k in range(4):                                       # four porcelain arms, radial, animated spread
+        a = k * math.pi / 2 + spin; spread = .5 + .5 * flare
+        base = np.array([.28 * math.cos(a), .28 * math.sin(a), 1.7])
+        mid = base + np.array([.5 * math.cos(a) * spread, .5 * math.sin(a) * spread, .25 - .1 * flare])
+        tip = mid + np.array([.45 * math.cos(a) * spread, .45 * math.sin(a) * spread, -.35 + .5 * flare])
+        arm = tube(catmull(np.array([base, mid, tip]), 14), .07, .045, sides=10, caps=2, color=(.9, .88, .84)); arm.setmat(E_PORC); ms.append(arm)
+        joint = ellipsoid(mid, (.07, .07, .07), 10, 8, color=(.8, .75, .55)); joint.setmat(E_PORC); ms.append(joint)
+        for f in range(3):                                   # claw fingers
+            fa = a + (f - 1) * .3
+            fp = np.array([tip, tip + np.array([.12 * math.cos(fa), .12 * math.sin(fa), -.08]), tip + np.array([.2 * math.cos(fa), .2 * math.sin(fa), -.16])])
+            fg = tube(catmull(fp, 8), .02, .008, sides=6, caps=2, color=(.88, .86, .82)); fg.setmat(E_PORC); ms.append(fg)
+    m = merge(ms); M = Tm(0, 0, P.get('bob', 1.0)) @ Rz(tilt); m.xform(M); return m
+
+def herald_anim(name, i, n):
+    t = i / n; P = {}
+    if name == 'idle': P.update(spin=2 * math.pi * t, bob=1.0 + .1 * math.sin(2 * math.pi * t), flare=.1 + .08 * math.sin(2 * math.pi * t))
+    elif name == 'attack': a = np.interp(i, [0, 4, 7, 10, n - 1], [0, .4, 1, .7, .1]); P.update(spin=2 * math.pi * t * 2, bob=1.0 + .2 * a, flare=a, tilt=.1 * a)
+    elif name == 'hit': k = [0, .7, .3, 0][min(i, 3)]; P.update(spin=0, bob=1.0 + .05 * k, flare=.3 * k, tilt=.2 * k)
+    elif name == 'death': u = i / (n - 1); P.update(spin=u * 4, bob=1.0 * (1 - u ** 1.4) + .1 * u, flare=.5 * (1 - u), tilt=1.4 * u ** 1.2)
+    return P
 
 # ================================================================ drivers
 def sprite(mesh, mats, W, H, ax, ay, rot=0.0, trans=None, ss=2, rim=(.55, .8, .75), **kw):
@@ -486,7 +626,39 @@ PROPS = {  # name: (builder, canvas W,H, anchor, rotations)
     'sigil': (lambda s: sigil_stone(s), 120, 190, (60, 150), range(2)),
     'log': (lambda s: log(s), 200, 110, (100, 80), range(2)),
     'thicket': (lambda s: thicket(s), 150, 150, (75, 120), range(3)),
-    'fern': (lambda s: fern(s), 120, 90, (60, 66), range(3))}
+    'fern': (lambda s: fern(s), 120, 90, (60, 66), range(3)),
+    'shrine': (lambda s: shrine(s), 260, 320, (130, 270), [0]),
+    'menhir': (lambda s: menhir(s), 160, 300, (80, 250), range(2)),
+    'statue': (lambda s: statue(s), 160, 260, (80, 210), range(2)),
+    'grave': (lambda s: grave(s), 180, 120, (90, 90), range(2))}
+
+def do_wraith(out, mats):
+    W, H, AX, AY = 240, 260, 120, 210
+    meta = dict(frame_w=W, frame_h=H, anchor=[AX, AY], anims={'idle': dict(frames=12, fps=12, loop=True), 'attack': dict(frames=12, fps=16, loop=False), 'hit': dict(frames=4, fps=12, loop=False), 'death': dict(frames=12, fps=14, loop=False)})
+    os.makedirs(out, exist_ok=True); t0 = time.time()
+    for nm, info in meta['anims'].items():
+        n = info['frames']; ms = [wraith(wraith_anim(nm, i, n)) for i in range(n)]
+        for d in range(8):
+            fr = []
+            for m in ms:
+                mm = m.copy(); mm.xform(Rz(d * math.pi / 4)); fr.append(render(mm, mats=mats, cam=Cam(W, H, AX, AY, ss=2), rim_color=(.9, .75, .4), outline=(.05, .04, .06)))
+            save_strip(fr, os.path.join(out, '%s_%d.png' % (nm, d)))
+        print('wraith', nm, round(time.time() - t0, 1), flush=True)
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=1)
+
+def do_herald(out, mats):
+    W, H, AX, AY = 420, 420, 210, 330
+    meta = dict(frame_w=W, frame_h=H, anchor=[AX, AY], anims={'idle': dict(frames=16, fps=10, loop=True), 'attack': dict(frames=16, fps=14, loop=False), 'hit': dict(frames=4, fps=12, loop=False), 'death': dict(frames=16, fps=12, loop=False)})
+    os.makedirs(out, exist_ok=True); t0 = time.time()
+    for nm, info in meta['anims'].items():
+        n = info['frames']; ms = [herald(herald_anim(nm, i, n)) for i in range(n)]
+        for d in range(8):
+            fr = []
+            for m in ms:
+                mm = m.copy(); mm.xform(Rz(d * math.pi / 4)); fr.append(render(mm, mats=mats, cam=Cam(W, H, AX, AY, ss=2), rim_color=(1, .8, .45), outline=(.06, .05, .07)))
+            save_strip(fr, os.path.join(out, '%s_%d.png' % (nm, d)))
+        print('herald', nm, round(time.time() - t0, 1), flush=True)
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=1)
 def do_props(out, mats, only=None):
     os.makedirs(out, exist_ok=True); meta = {}; t0 = time.time()
     for nm, (fn, W, H, (ax, ay), vs) in PROPS.items():
@@ -505,5 +677,7 @@ if __name__ == '__main__':
     if 'mosquito' in what: do_mosquito(os.path.join(out, 'mosquito'), mats)
     if 'gnarlroot' in what: do_gnarl(os.path.join(out, 'gnarlroot'), mats)
     if 'props' in what: do_props(os.path.join(out, 'env'), mats)
+    if 'wraith' in what: do_wraith(os.path.join(out, 'wraith'), mats)
+    if 'herald' in what: do_herald(os.path.join(out, 'herald'), mats)
     for w in what:
         if w.startswith('prop:'): do_props(os.path.join(out, 'env'), mats, only=w[5:].split(','))

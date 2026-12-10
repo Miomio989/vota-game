@@ -1,0 +1,30 @@
+{
+ "frame_w": 420,
+ "frame_h": 420,
+ "anchor": [
+  210,
+  330
+ ],
+ "anims": {
+  "idle": {
+   "frames": 16,
+   "fps": 10,
+   "loop": true
+  },
+  "attack": {
+   "frames": 16,
+   "fps": 14,
+   "loop": false
+  },
+  "hit": {
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "frames": 16,
+   "fps": 12,
+   "loop": false
+  }
+ }
+}
