@@ -1,0 +1,2 @@
+pygame>=2.5      # the game (python vota.py)
+# asset tools only (tools/):  numpy, pillow;  gcc for tools/raster.c;  node>=18 + APainty for tools/paint_textures.py

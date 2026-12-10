@@ -30,7 +30,7 @@ def ring_height(S, r0, r1, bead_n=0, tick_n=0, bead_r=0):
     if tick_n: h = h - .22 * (np.cos(a * tick_n) > .9) * ((r > r0 + 3) & (r < r0 + 9))
     return h, r, a
 
-def orb_frame(path, gem, S=240, inner=88):
+def orb_frame(path, gem, S=272, inner=88):
     h1, r, a = ring_height(S, inner, inner + 30, bead_n=28)
     h2, _, _ = ring_height(S, inner - 7, inner + 1, tick_n=72)          # inner engraved lip with astrolabe ticks
     h3, _, _ = ring_height(S, inner + 30, inner + 38)

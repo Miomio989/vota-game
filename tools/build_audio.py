@@ -18,6 +18,8 @@ def formant(x, freqs, bws, gains):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); g = np.zeros_like(f)
     for fc, bw, ga in zip(freqs, bws, gains): g += ga * np.exp(-.5 * ((f - fc) / bw) ** 2)
     return np.fft.irfft(X * g, len(x))
+def mixpad(*arrs):
+    n = max(len(a) for a in arrs); return sum(np.pad(a, (0, n - len(a))) for a in arrs)
 def save(path, x, stereo=False, peak=.92):
     x = np.asarray(x); x = x / max(np.abs(x).max(), 1e-6) * peak
     with wave.open(path, 'wb') as w:
@@ -73,7 +75,9 @@ def taiko(dur=2.4):
 def music(path):
     dur = 96.0; n = int(dur * SR); L = np.zeros(n); R = np.zeros(n); bar = 4.0     # 60 bpm, 24 bars
     def add(x, t0, pan=0, g=1.0):
-        i = int(t0 * SR); m = min(len(x), n - i)
+        i = int(t0 * SR)
+        if i < 0: x = x[-i:]; i = 0
+        m = min(len(x), n - i)
         if m <= 0: return
         L[i:i + m] += x[:m] * g * (1 - max(pan, 0)); R[i:i + m] += x[:m] * g * (1 + min(pan, 0))
     D = 38  # D2   Hungarian-minor / Phrygian-dominant colour: D Eb F# G A Bb C#
@@ -116,14 +120,14 @@ def sfx(out):
         n = int(.32 * SR); t = np.arange(n) / SR; th = np.sin(2 * np.pi * (70 + k * 9) * t * (1 - t)) * np.exp(-t * 22)
         sq = fft_filter(noise(n), lo=300 + 80 * k, hi=1800 + 300 * k) * np.exp(-t * 14) * (1 + .6 * np.sin(2 * np.pi * (28 + 5 * k) * t * (1 + t * 6)))
         S_('step%d' % k, th * .8 + sq * .7 + .15 * fft_filter(noise(n), lo=2500) * np.exp(-t * 60))
-    n = int(.5 * SR); t = np.arange(n) / SR; sw = fft_filter(noise(n), lo=500 + 2500 * t / .5, hi=2500 + 4500 * t / .5); S_('whoosh', sw * np.sin(np.pi * np.clip(t / .42, 0, 1)) ** 1.3)
+    n = int(.5 * SR); t = np.arange(n) / SR; sw = fft_filter(noise(n), lo=500, hi=2600) * (1 - t / .5) + fft_filter(noise(n), lo=2200, hi=7500) * (t / .5); S_('whoosh', sw * np.sin(np.pi * np.clip(t / .42, 0, 1)) ** 1.3)
     n = int(.4 * SR); t = np.arange(n) / SR; S_('hit_flesh', np.sin(2 * np.pi * 95 * t * (1 - t * .8)) * np.exp(-t * 24) + .6 * fft_filter(noise(n), lo=200, hi=2500) * np.exp(-t * 28) + .25 * np.sin(2 * np.pi * 1800 * t) * np.exp(-t * 90))
     def voice(f0, dur, vowel, drop=0.3, gain=1.0):
         n = int(dur * SR); t = np.arange(n) / SR; f = f0 * (1 - drop * (t / dur)); ph = 2 * np.pi * np.cumsum(f) / SR
         src = sum(np.sin(ph * k) * k ** -1.1 for k in range(1, 28)) + .25 * fft_filter(noise(n), lo=1200, hi=6000)
         F = {'a': (800, 1200, 2800), 'o': (500, 900, 2600), 'e': (550, 1800, 2600)}[vowel]
         return formant(src, F, (110, 140, 200), (1, .6, .3)) * env(n, .015, .25, .5, .12) * gain
-    S_('player_hurt', voice(330, .42, 'a', .35)); d_ = voice(300, 1.1, 'o', .6); S_('player_death', np.concatenate([d_, np.zeros(int(.2 * SR))]) + np.concatenate([np.zeros(int(.7 * SR)), np.sin(2 * np.pi * 60 * T(.6)) * np.exp(-T(.6) * 9) * .8 + .3 * fft_filter(noise(int(.6 * SR)), hi=600) * np.exp(-T(.6) * 10)]))
+    S_('player_hurt', voice(330, .42, 'a', .35)); d_ = voice(300, 1.1, 'o', .6); S_('player_death', mixpad(d_, np.concatenate([np.zeros(int(.7 * SR)), np.sin(2 * np.pi * 60 * T(.6)) * np.exp(-T(.6) * 9) * .8 + .3 * fft_filter(noise(len(T(.6))), hi=600) * np.exp(-T(.6) * 10)])))
     n = int(1.0 * SR); t = np.arange(n) / SR; bz = np.zeros(n); fm = 460 + 40 * np.sin(2 * np.pi * 7 * t) + 18 * np.sin(2 * np.pi * 3 * t)
     ph = 2 * np.pi * np.cumsum(fm) / SR
     for k in range(1, 9): bz += np.sin(ph * k + k) * k ** -1.15
@@ -138,7 +142,7 @@ def sfx(out):
     n = int(.9 * SR); t = np.arange(n) / SR; S_('tree_slam', np.sin(2 * np.pi * 48 * t * (1 - t * .5)) * np.exp(-t * 6) + .7 * fft_filter(noise(n), hi=900) * np.exp(-t * 9) + .5 * fft_filter(noise(n), lo=800, hi=4000) * np.exp(-t * 30) * (1 + np.sin(2 * np.pi * 90 * t) * .5))
     n = int(.35 * SR); t = np.arange(n) / SR; S_('tree_hit', (np.sin(2 * np.pi * 180 * t) * .6 + np.sin(2 * np.pi * 311 * t) * .4) * np.exp(-t * 26) + .4 * fft_filter(noise(n), lo=500, hi=3000) * np.exp(-t * 40))
     n = int(2.6 * SR); t = np.arange(n) / SR; crack = fft_filter(noise(n), lo=500, hi=5000) * (rng.rand(n) < .004 + .012 * (t < .8)) * 0 + fft_filter(noise(n), lo=400, hi=4500) * np.exp(-t * 3) * (np.abs(np.sin(t * 90 * (1 + t))) > .85)
-    S_('tree_death', fft_filter(noise(n), lo=50, hi=380) * np.sin(np.pi * np.clip(t / 2.2, 0, 1)) * .9 + crack * .6 + np.sin(2 * np.pi * 40 * (t - 1.7).clip(0) ) * 0 + np.concatenate([np.zeros(int(1.7 * SR)), np.sin(2 * np.pi * 44 * T(.9)) * np.exp(-T(.9) * 5) + .6 * fft_filter(noise(int(.9 * SR)), hi=700) * np.exp(-T(.9) * 7)]))
+    S_('tree_death', mixpad(fft_filter(noise(n), lo=50, hi=380) * np.sin(np.pi * np.clip(t / 2.2, 0, 1)) * .9 + crack * .6, np.concatenate([np.zeros(int(1.7 * SR)), np.sin(2 * np.pi * 44 * T(.9)) * np.exp(-T(.9) * 5) + .6 * fft_filter(noise(len(T(.9))), hi=700) * np.exp(-T(.9) * 7)])))
     n = int(.12 * SR); t = np.arange(n) / SR; S_('ui_click', np.sin(2 * np.pi * 880 * t) * np.exp(-t * 40) + .5 * np.sin(2 * np.pi * 1320 * t) * np.exp(-t * 55))
     # ambience: crickets, frogs, wind, far bell
     n = 24 * SR; t = np.arange(n) / SR; cr = np.zeros(n)

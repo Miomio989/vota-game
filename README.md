@@ -1,6 +1,9 @@
 
 v0.00.00.1:
 - The very first version. Implement the very first version of the project fully, focusing on high-quality graphics and assets, based on rendered high-poly models with uniform lighting to produce parts of the environment, sprites with animations, etc (same way, as the graphics are implemented in "Diablo II" game).
+
+v0.00.00.2:
+- "The Drowned Grove" - first playable build (`python vota.py`). Swamp-like European grove with ponds, willows, vines and long-abandoned Fachwerk hut ruins, subtly warped by demonic influence; Archonite hero (spear, basic moves and thrust attack); giant mosquitoes and immobile, melee-striking mutated dead trees (Gnarlroot). Sprites are rendered from real 3D models (IK gait, simulated hair/cape), environment textures painted with APainty, ornate bevel-lit UI, synthesized SFX/ambience/music. Asset toolchain in `tools/`, dev renders in `visual-preview/`, notes in `docs/DEV_NOTES.md`.
 ---
 [Important: do NOT change anything below this line in the following document.]
 
